@@ -2,7 +2,7 @@
 
 把知己装进你的 AI 助手，贴几句聊天。它会帮你找出**漏看的那句话**，想想怎么回，理清答应过的事。
 
-[下载知己第二版](https://github.com/daton1030/zhiji/archive/refs/heads/main.zip) · [第一次用](#第一次用) · [六种用法](#六种用法)
+[下载知己第四版](https://github.com/daton1030/zhiji/archive/refs/heads/main.zip) · [第一次用](#第一次用) · [六种用法](#六种用法)
 
 ![邀约复盘。你约她周六看展，她说周六加班并提议周日，你回了再说吧。知己指出她也在找时间，建议问「上次我没接上，这周还想看展吗？」](assets/zhiji/invitation.png)
 
@@ -10,8 +10,8 @@
 
 ## 第一次用
 
-1. [下载并解压](https://github.com/daton1030/zhiji/archive/refs/heads/main.zip)，把含 [SKILL.md](SKILL.md) 的整个文件夹导入支持这种技能的 AI 助手，启用知己。
-2. 在私人对话里粘贴下面这段话。页面上的例子都是虚构的，可以直接试。
+1. [下载并解压](https://github.com/daton1030/zhiji/archive/refs/heads/main.zip)，把含 [SKILL.md](SKILL.md) 的文件夹改名为 `zhiji`，整个导入支持技能的 AI 助手，再启用知己。
+2. 在私人对话里说「知己，演示对练」，或贴下面这段话。示例都是虚构的。
 
 ```text
 知己，上周我约她看展。
@@ -40,6 +40,16 @@
 
 爸爸说想一起吃饭。老面馆是上个月提过的，算个好线索，订座前先问问他。
 
+## 客户临时加活，怎么回？
+
+> 知己，陪我练一次。你演客户。合同只含封面，你还想加两页内文，周五就要印。先问我一句，等我回。
+
+试着回「没问题，我想办法」，再说「停，帮我复盘」。
+
+知己会提醒你，**「没问题」可能让客户以为你答应了交期**。可以改口说「合同里只含封面。加两页要多少钱、周五能不能交，我得先确认一下。」
+
+[练一次难谈的话](references/practice.md) · [发前检查](references/reply.md) · [客户跟进](references/customer.md) · [更多虚构对话](references/demo.md)
+
 ## 六种用法
 
 | 用法 | 直接这样问知己 |
@@ -55,7 +65,9 @@
 
 ## 哪些资料会用到？
 
-只贴获准交给当前助手和模型处理的单聊。先隐去姓名、账号和地址。**不要把聊天记录放进这个仓库。** 知己不登录微信、不采集消息、不代发。保存原文、写人物档案都要先征得同意。记忆和定时简报取决于所用助手及你的设置。
+默认只分析这次提供的、获准交给当前助手和模型处理的单聊。客户和工作资料要另行授权，群聊只看你指定并获准的范围。先隐去姓名、账号和地址。**不要把聊天记录放进这个仓库。** 知己不登录微信、不采集消息、不代发。保存原文、写人物档案都要先征得同意。记忆和定时简报取决于所用助手及你的设置。
+
+[第四版使用说明](USAGE.md) · [按人、按天、按事回看](references/continuity.md) · [从头到尾看一段对话](references/turns.md)
 
 <details>
 <summary>人物档案里有什么？记错人了怎么办？</summary>
@@ -67,7 +79,9 @@
 </details>
 
 <details>
-<summary>只想在本地统计联系频率？</summary>
+<summary>想在本地核对聊天记录或统计联系频率？</summary>
+
+助手可在你同意后用本地工具核对[引文与时间](references/evidence.md)、[改期与重复提醒](references/queue.md)和[双方的实际行动](references/checks.md)。日常问答无需运行脚本。
 
 使用 Python 3.10 或更高版本运行[统计脚本](scripts/trends.py)，无需聊天正文。脚本只用标准库，不联网、不写文件。以下日期为示例，换成你的报告日。
 
@@ -87,6 +101,8 @@ python3 scripts/trends.py ../private.jsonl 2026-06-01
 
 <details>
 <summary>致谢与方法参考</summary>
+
+[查看 20 个参考项目和我们采用的做法](references/sources.md)。
 
 统计与检索参考 ChatLab、Wetrace Skill。历史依据与反例参考 Jev、WeChat Persona Insight。长期记忆和联系前准备参考 Monica、Personal CRM Skill。简报排序参考 Daily Briefing。约会沟通参考童锦程视角 Skill、约会特工、狗头军师、Crushable Wingman。感谢这些项目的作者。无需安装这些项目，列名不代表作者背书。
 

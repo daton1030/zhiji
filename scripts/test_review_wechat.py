@@ -59,10 +59,15 @@ def load(root,name):
     return rw.read(root/name/'review.json')
 
 
+def internal(src,p):
+    batch,_,_,errors=rw.extract(rw.read(src,True),p)
+    return rw._rule_hypotheses(batch,p,errors)
+
+
 def mock(root,rows,p=POLICY):
     doc = rw.read(clean(root,rows),True)
     data,_,_,err = rw.extract(doc,p)
-    return rw.review(data,p,err)
+    return rw._rule_hypotheses(data,p,err)
 
 
 class TestReview(unittest.TestCase):
@@ -83,7 +88,10 @@ class TestReview(unittest.TestCase):
             result = command(root,src,POLICY,name,old)
             self.assertEqual(result.returncode,2)
             self.assertEqual(json.loads(result.stdout)['messages'],6-num)
-            d = load(root,name)
+            out = load(root,name)
+            d = internal(src,POLICY)
+            self.assertNotIn('tasks',out)
+            self.assertEqual(out['months']['2026-01']['coverage'],d['months']['2026-01']['coverage'])
             self.assertEqual(d['pending'],num)
             self.assertEqual([x['state'] for x in d['tasks']],['取消','承诺' if num else '已办'])
             self.assertEqual(sum(x['kind']=='取消' for x in d['timeline']),1)
@@ -93,8 +101,8 @@ class TestReview(unittest.TestCase):
             for secret in ['ONLY-A','小禾','person-A',USER,'不用接了','alpha','device-A']:
                 self.assertNotIn(secret.encode(),result.stdout+result.stderr+b''.join(f.read_bytes() for f in (root/name).iterdir()))
         self.assertEqual(load(root,'second')['changed_months'],['2026-01'])
-        self.assertEqual(len(load(root,'second')['changed_tasks']),1)
-        self.assertEqual(load(root,'third')['changed_tasks'],[])
+        self.assertEqual(load(root,'second')['months'],load(root,'third')['months'])
+        self.assertNotIn('changed_tasks',load(root,'third'))
         self.assertEqual(load(root,'third')['changed_months'],[])
 
     def test_conflict(self):
@@ -133,7 +141,7 @@ class TestReview(unittest.TestCase):
         self.assertEqual(command(root,src,p,'march').returncode,2)
         d=load(root,'march')
         self.assertEqual(list(d['months']),['2026-03'])
-        self.assertFalse(d['tasks'])
+        self.assertNotIn('tasks',d)
         old=load(root,'all')['months']['2026-01']['rows'][0]
         for file in (root/'march').iterdir():
             for s in [old['mid'],old['sources'][0][0],'2026-01','接人','发门票']:
@@ -183,7 +191,7 @@ class TestReview(unittest.TestCase):
         def assess(events, reverse=False):
             p['notes']={t:[['成长','先确认时间',ev,'反例' if i==2 and reverse else '支持']] for i,(t,ev) in enumerate(zip(tokens,events))}
             batches,_,_,err=rw.extract(doc,p)
-            return rw.review(batches,p,err)['trends'][0]
+            return rw._rule_hypotheses(batches,p,err)['trends'][0]
         self.assertTrue(assess('甲乙丙')['qualified'])
         self.assertFalse(assess('甲甲甲')['qualified'])
         self.assertFalse(assess('甲乙丙',True)['qualified'])
@@ -218,7 +226,7 @@ class TestReview(unittest.TestCase):
         notes={k:[[a,'寄展册',b,'事实']] for k,a,b in zip(tokens,['承诺','承诺','已办'],['春展','秋展','春展'])}
         p=dict(POLICY,notes=notes)
         batch,_,_,err=rw.extract(doc,p)
-        d=rw.review(batch,p,err)
+        d=rw._rule_hypotheses(batch,p,err)
         self.assertEqual([(x['event'],x['state']) for x in d['tasks']],[('春展','已办'),('秋展','承诺')])
 
     def test_partial_notes(self):
@@ -235,10 +243,10 @@ class TestReview(unittest.TestCase):
                 command(root,later,p,'fresh')
                 command(root,later,p,'increment','start')
                 a,b=load(root,'fresh'),load(root,'increment')
-                self.assertEqual(a['pending'],1)
-                self.assertEqual(a['tasks'],b['tasks'])
+                self.assertEqual(internal(later,p)['pending'],1)
+                self.assertNotIn('pending',b)
                 self.assertEqual(a['months'],b['months'])
-                self.assertEqual(b['changed_tasks'],[])
+                self.assertEqual(len(b['changed_months']),1)
 
     def test_mixed_actions(self):
         src=clean(self.root,[msg('1','我会发合同'),msg('2','我会寄展册',when='01-06 11:00'),
@@ -247,7 +255,7 @@ class TestReview(unittest.TestCase):
         key=doc['messages'][1]['sources'][0]['token']
         p=dict(POLICY,notes={key:[['承诺','寄展册','春展','事实']]})
         data,_,_,err=rw.extract(doc,p)
-        d=rw.review(data,p,err)
+        d=rw._rule_hypotheses(data,p,err)
         self.assertEqual([(x['subject'],x['state']) for x in d['tasks']],[('发合同','已办'),('寄展册','承诺')])
 
     def test_scoped_limits(self):
@@ -271,7 +279,7 @@ class TestReview(unittest.TestCase):
                 a,b=[row['sources'][0]['token'] for row in doc['messages']]
                 p=dict(POLICY,notes={a:[['承诺','发合同','甲','事实']],b:[['关系','守时','乙','反例']]})
                 batch,_,_,err=rw.extract(doc,p)
-                d=rw.review(batch,p,err)
+                d=rw._rule_hypotheses(batch,p,err)
                 self.assertEqual(d['pending'],expected)
                 self.assertTrue(d['trends'][0]['against'])
                 self.assertFalse(d['trends'][0]['qualified'])
@@ -286,7 +294,8 @@ class TestReview(unittest.TestCase):
                 p=dict(POLICY,notes={token:items} if items else {})
                 result=command(self.root,src,p,'mark'+str(n))
                 self.assertEqual(result.returncode,2)
-                d=load(self.root,'mark'+str(n))
+                d=internal(src,p)
+                self.assertNotIn('boundaries',load(self.root,'mark'+str(n)))
                 self.assertEqual(d['pending'],0)
                 self.assertTrue(d['tasks'][0]['restricted'])
                 self.assertEqual(sum(x['subject']=='联系边界' for x in d['timeline']),1)
@@ -295,15 +304,15 @@ class TestReview(unittest.TestCase):
     def test_separate_chats(self):
         src=clean(self.root,[msg('b','我会发方案',chat='beta')])
         command(self.root,src,POLICY,'before')
-        before=load(self.root,'before')
+        before=internal(src,POLICY)
         for n,text in enumerate(['别再联系我','只做朋友','不想见面']):
             with self.subTest(text=text):
                 new=clean(self.root,[msg('a',text,'person-A','01-07 10:00')],'more'+str(n),src)
                 command(self.root,new,POLICY,'after'+str(n),'before')
-                d=load(self.root,'after'+str(n))
+                d=internal(new,POLICY)
                 self.assertEqual(d['next_step'],before['next_step'])
                 self.assertEqual(d['tasks'],before['tasks'])
-                self.assertEqual(d['changed_tasks'],[])
+                self.assertNotIn('next_step',load(self.root,'after'+str(n)))
                 self.assertEqual(d['pending'],1)
                 self.assertEqual(len(d['boundaries']),1)
                 self.assertNotIn(d['tasks'][0]['chat'],d['boundaries'])
